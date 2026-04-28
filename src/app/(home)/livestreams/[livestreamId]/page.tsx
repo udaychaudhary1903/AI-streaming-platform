@@ -68,7 +68,7 @@ export default function LivestreamViewerPage() {
 
     const { isPending: subPending, onClick: onSubscribeClick } = useSubscription({
         userId: stream?.user?.id ?? "",
-        isSubscribed: stream?.viewerSubscribed ?? false,
+        isSubscribed: stream?.user?.viewerSubscribed ?? false,
         fromVideoId: undefined,
     });
 
@@ -156,7 +156,7 @@ export default function LivestreamViewerPage() {
                                     <SubscriptionButton
                                         onClick={onSubscribeClick}
                                         disabled={subPending || !isLoaded}
-                                        isSubscribed={stream.viewerSubscribed ?? false}
+                                        isSubscribed={stream.user?.viewerSubscribed ?? false}
                                         className="flex-none"
                                     />
                                 )}

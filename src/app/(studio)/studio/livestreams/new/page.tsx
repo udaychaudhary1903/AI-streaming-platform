@@ -1,5 +1,3 @@
-// src/app/(studio)/studio/livestreams/new/page.tsx
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -32,7 +30,7 @@ import { Globe2Icon, LockIcon } from "lucide-react";
 const schema = z.object({
     title: z.string().min(1, "Title is required").max(100),
     description: z.string().optional(),
-    visibility: z.enum(["public", "private"]).default("public"),
+    visibility: z.enum(["public", "private"]),
 });
 
 type FormValues = z.infer<typeof schema>;

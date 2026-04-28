@@ -30,53 +30,122 @@ export const ourFileRouter = {
 
             if (existingVideo.thumbnailKey) {
                 const utapi = new UTApi();
+
                 await utapi.deleteFiles(existingVideo.thumbnailKey);
+
                 await db.update(videos)
-                    .set({ thumbnailKey: null, thumbnailUrl: null })
-                    .where(and(eq(videos.id, input.videoId), eq(videos.userId, user.id)));
+                    .set({
+                        thumbnailKey: null,
+                        thumbnailUrl: null
+                    })
+                    .where(and(
+                        eq(videos.id, input.videoId),
+                        eq(videos.userId, user.id)
+                    ));
             }
 
             return { user, ...input };
         })
         .onUploadComplete(async ({ metadata, file }) => {
             await db.update(videos)
-                .set({ thumbnailUrl: file.ufsUrl, thumbnailKey: file.key })
-                .where(and(eq(videos.id, metadata.videoId), eq(videos.userId, metadata.user.id)));
+                .set({
+                    thumbnailUrl: file.ufsUrl,
+                    thumbnailKey: file.key
+                })
+                .where(and(
+                    eq(videos.id, metadata.videoId),
+                    eq(videos.userId, metadata.user.id)
+                ));
+
             return { uploadedBy: metadata.user.id };
         }),
 
-    // --- NEW: Livestream thumbnail uploader ---
+    // --- Livestream thumbnail uploader ---
     livestreamThumbnailUploader: f({
         image: { maxFileSize: "4MB", maxFileCount: 1 },
     })
         .input(z.object({ livestreamId: z.string().uuid() }))
         .middleware(async ({ input }) => {
             const { userId: clerkUserId } = await auth();
-            if (!clerkUserId) throw new UploadThingError("Unauthorized");
 
-            const [user] = await db.select().from(users).where(eq(users.clerkId, clerkUserId));
-            if (!user) throw new UploadThingError("Unauthorized");
+            if (!clerkUserId) {
+                throw new UploadThingError("Unauthorized");
+            }
+
+            const [user] = await db
+                .select()
+                .from(users)
+                .where(eq(users.clerkId, clerkUserId));
+
+            if (!user) {
+                throw new UploadThingError("Unauthorized");
+            }
 
             const [existingStream] = await db
-                .select({ thumbnailUrl: livestreams.thumbnailUrl })
+                .select({
+                    thumbnailUrl: livestreams.thumbnailUrl
+                })
                 .from(livestreams)
                 .where(and(
                     eq(livestreams.id, input.livestreamId),
                     eq(livestreams.userId, user.id),
                 ));
 
-            if (!existingStream) throw new UploadThingError("Not found");
+            if (!existingStream) {
+                throw new UploadThingError("Not found");
+            }
 
             return { user, ...input };
         })
         .onUploadComplete(async ({ metadata, file }) => {
             await db.update(livestreams)
-                .set({ thumbnailUrl: file.ufsUrl, updatedAt: new Date() })
+                .set({
+                    thumbnailUrl: file.ufsUrl,
+                    updatedAt: new Date(),
+                })
                 .where(and(
                     eq(livestreams.id, metadata.livestreamId),
                     eq(livestreams.userId, metadata.user.id),
                 ));
+
             return { uploadedBy: metadata.user.id };
+        }),
+
+    // --- NEW: Banner uploader ---
+    bannerUploader: f({
+        image: {
+            maxFileSize: "4MB",
+            maxFileCount: 1,
+        },
+    })
+        .middleware(async () => {
+            const { userId: clerkUserId } = await auth();
+
+            if (!clerkUserId) {
+                throw new UploadThingError("Unauthorized");
+            }
+
+            const [user] = await db
+                .select()
+                .from(users)
+                .where(eq(users.clerkId, clerkUserId));
+
+            if (!user) {
+                throw new UploadThingError("Unauthorized");
+            }
+
+            return { user };
+        })
+        .onUploadComplete(async ({ metadata, file }) => {
+            await db.update(users)
+                .set({
+                    bannerUrl: file.ufsUrl,
+                })
+                .where(eq(users.id, metadata.user.id));
+
+            return {
+                uploadedBy: metadata.user.id,
+            };
         }),
 } satisfies FileRouter;
 

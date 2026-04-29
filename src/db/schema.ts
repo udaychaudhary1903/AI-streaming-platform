@@ -113,9 +113,9 @@ export const categoryRelations = relations(categories, ({ many }) => ({
     livestreams: many(livestreams),
 }));
 
-export const videoVisibility = pgEnum("video visibility", [
-    "private",
-    "public",
+export const videoVisibility = pgEnum("video_visibility", [
+  "private",
+  "public",
 ]);
 
 export const videos = pgTable("videos", {
@@ -130,8 +130,8 @@ export const videos = pgTable("videos", {
     muxTrackStatus: text("mux_track_status"),
     thumbnailUrl: text("thumbnail_url"),
     thumbnailKey: text("thumbnail_key"),
-    previewUrl: text("preview.url"),
-    previewKey: text("preview.key"),
+    previewUrl: text("preview_url"),
+    previewKey: text("preview_key"),
     duration: integer("duration").default(0).notNull(),
     visibility: videoVisibility("visibility").default("private").notNull(),
     userId: uuid("user_id").references(() => users.id, {
